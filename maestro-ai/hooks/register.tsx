@@ -21,6 +21,7 @@ const resumeSaved = async ($: any) => {
   await update($, resumeName, () => '')
   try {
     await $.command.run({ command: 'maestro-ai:resume', args: name })
+    $.ui.toast(`The previous chat is kept as "${name}". Reopen it with /resume ${name}`)
   } catch {
     $.ui.toast(`Could not resume automatically. Type: /maestro-ai:resume ${name}`)
   }
@@ -89,14 +90,16 @@ export const register: Register = (on, options) => {
       return result
     }
 
-    // Remember which context to resume after the clear.
-    await update($, resumeName, () => match[1])
+    // Remember which context to resume after the clear. The context name also labels the
+    // previous conversation in the /resume picker (/clear <name>), so it can be found later.
+    const name = match[1]
+    await update($, resumeName, () => name)
 
     $.ui.toast('Context saved. Clearing the conversation...')
     // Run /clear from a timer: a hook the turn waits on cannot run a command.
     $.clock.after(400, async () => {
       try {
-        await $.command.run({ command: 'clear', args: '' })
+        await $.command.run({ command: 'clear', args: name })
         // If the clear did not raise a new session.start, resume from here.
         $.clock.after(1200, () => resumeSaved($))
       } catch {

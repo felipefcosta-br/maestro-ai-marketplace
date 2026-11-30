@@ -225,6 +225,11 @@ class TestAutoResume(unittest.TestCase):
         self.assertIn("Automatic resume", resume)
         self.assertIn("including asking before editing when something diverges", resume)
 
+    def test_previous_chat_is_kept_under_the_context_name(self):
+        save = read(os.path.join(PLUGIN, "commands", "save-context.md"))
+        self.assertIn("Previous chat: after `/clear <name>`", save)
+        self.assertIn("Clear with `/clear <name>`", save)
+
     def test_session_start_documents_clear_flow(self):
         hook = read(os.path.join(PLUGIN, "hooks", "session-start.py"))
         self.assertIn("pending-resume.json", hook)
@@ -257,6 +262,8 @@ class TestClearModIntegrated(unittest.TestCase):
         self.assertIn("mcp__maestro-ai__clear_conversation", code)
         self.assertIn("options.saveAndClear === false", code)
         self.assertIn("maestro-ai:resume", code)
+        self.assertIn("args: name", code)
+        self.assertNotIn("command: 'clear', args: ''", code)
         types = read(os.path.join(PLUGIN, "types", "index.d.ts"))
         self.assertIn("'maestro-ai'", types)
         self.assertIn("resumeName", types)

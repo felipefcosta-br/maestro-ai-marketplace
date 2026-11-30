@@ -34,6 +34,7 @@ Project: <repository or folder name this work belongs to, or n/a>
 Path: <full path where this file is saved, or n/a if it was only given for download>
 Updated at: <date and time>
 Language: <working language agreed with the user>
+Previous chat: after `/clear <name>`, reopen it with `/resume <name>`
 Branch: <branch> | Last commit: <short hash and message> | Uncommitted changes: <yes/no, summary>
 
 ## Goal
@@ -87,4 +88,4 @@ Rules:
 3. **Mark it for automatic resume.** With a shell, after the file is written, write the marker `~/.maestro-ai/pending-resume.json` (create `~/.maestro-ai/` if needed; overwrite the marker if it exists) with exactly this content, where `path` is the full path of the file you just saved:
    `{"name": "<name>", "path": "<full path>", "saved_at": "<date and time>"}`
    The start-of-session hook uses it, after a `/clear`, to continue from this context without the user typing anything, from any working folder. It is deleted when used and ignored after 15 minutes. Without a shell (chat), skip this step.
-4. **Close** with at most 6 lines: the full path of the file (or where to download it), a summary of the state, and, as the last line, only the ready-to-paste command in one code block that contains nothing else (never an empty code block): `/maestro-ai:resume <name>` (in chat, add "attach the file"). If the file went to the common folder, add one line before the command: "Saved in the common folder, so a new session can find it by name." The user continues in a clean session (`/clear` or a new conversation).
+4. **Close** with at most 6 lines: the full path of the file (or where to download it), a summary of the state, and, as the last line, only the ready-to-paste command in one code block that contains nothing else (never an empty code block): `/maestro-ai:resume <name>` (in chat, add "attach the file"). If the file went to the common folder, add one line before the command: "Saved in the common folder, so a new session can find it by name." When the user will clear by hand, add one line before the command: "Clear with `/clear <name>` to keep this chat under that name in `/resume`." The user continues in a clean session (`/clear` or a new conversation).

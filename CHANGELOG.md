@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.6.4] - 2026-11-27
+### Changed
+- **The previous chat is kept under the name of the saved context.** After "Save context and clear", the clear now runs as `/clear <name>`, so the old conversation is labeled in the `/resume` picker, and a message shows how to reopen it (`/resume <name>`). The context file records the same hint in a `Previous chat:` line, and when the user clears by hand, `save-context` suggests `/clear <name>`.
+
 ## [0.6.3] - 2026-11-26
 ### Added
 - **Choose when the main session uses the maestro-ai agents.** New plugin option `maestro_mode`, asked when the plugin is enabled and editable in `/config`: `complex` (default: delegate only complex tasks), `always`, `ask` (in a new conversation, ask once with the buttons "Use maestro-ai" / "Work directly") and `manual` (only when the user asks). A new `SessionStart` hook, `maestro-ai-mode.py`, gives the main session one short line with the mode (about 40 tokens); `ask` adds the question only in a brand-new conversation, never after `/clear`, compact or resume.
