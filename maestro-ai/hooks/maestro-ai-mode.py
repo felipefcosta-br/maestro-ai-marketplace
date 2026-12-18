@@ -16,18 +16,28 @@ Modes:
 Command line (used by /maestro-ai:mode):
   maestro-ai-mode.py --show | --set <mode> | --reset
 """
-import json
+from __future__ import annotations
+
 import os
 import sys
-import tempfile
 import time
+from typing import List, Optional, Tuple
+
+sys.dont_write_bytecode = True  # keep the installed plugin folder free of __pycache__
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _common import (  # noqa: E402
+    context_output,
+    read_input,
+    read_small_json,
+    state_folder,
+    write_json_atomic,
+    write_output,
+)
 
 MODES = ("complex", "always", "ask", "manual")
 DEFAULT = "complex"
 ENV_NAME = "CLAUDE_PLUGIN_OPTION_MAESTRO_MODE"
-FOLDER = os.path.join(os.path.expanduser("~"), ".maestro-ai")
-PREFS = os.path.join(FOLDER, "preferences.json")
-LAST = os.path.join(FOLDER, "mode-last.json")
+USAGE = "usage: maestro-ai-mode.py --show | --set <mode> | --reset"
 
 TEXT = {
     "complex": (
@@ -52,40 +62,25 @@ TEXT = {
 }
 
 
-def read_json(path):
-    try:
-        if os.path.islink(path) or not os.path.isfile(path) or os.path.getsize(path) > 4096:
-            return None
-        with open(path) as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else None
-    except (OSError, ValueError):
-        return None
+def prefs_path(home: Optional[str] = None) -> str:
+    """The override written by /maestro-ai:mode."""
+    return os.path.join(state_folder(home), "preferences.json")
 
 
-def write_json(path, data):
-    os.makedirs(FOLDER, mode=0o700, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=FOLDER, prefix=".tmp-")
-    try:
-        with os.fdopen(fd, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, path)
-    except OSError:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise
+def last_path(home: Optional[str] = None) -> str:
+    """What the last session start decided, for --show."""
+    return os.path.join(state_folder(home), "mode-last.json")
 
 
-def override():
-    prefs = read_json(PREFS)
+def override(home: Optional[str] = None) -> Optional[str]:
+    prefs = read_small_json(prefs_path(home))
     mode = prefs.get("mode") if prefs else None
     return mode if mode in MODES else None
 
 
-def effective():
-    mode = override()
+def effective(home: Optional[str] = None) -> Tuple[str, str]:
+    """(mode, source) where source is override, config or default."""
+    mode = override(home)
     if mode:
         return mode, "override"
     value = os.environ.get(ENV_NAME, "").strip().lower()
@@ -94,7 +89,7 @@ def effective():
     return DEFAULT, "default"
 
 
-def notice(mode, event):
+def notice(mode: str, event: str) -> Optional[str]:
     # In "ask" mode the question belongs to a brand-new conversation. After /clear (auto-resume),
     # compact or resume it stays silent: the user already answered, or is mid-task.
     if mode == "ask" and event != "startup":
@@ -102,9 +97,9 @@ def notice(mode, event):
     return TEXT[mode]
 
 
-def cli(args):
+def cli(args: List[str]) -> int:
     if args[0] == "--show":
-        last = read_json(LAST) or {}
+        last = read_small_json(last_path()) or {}
         print("override: %s" % (override() or "none"))
         print("mode at last session start: %s (%s)" % (last.get("mode", "unknown"), last.get("source", "unknown")))
         print("valid modes: %s" % ", ".join(MODES))
@@ -115,7 +110,7 @@ def cli(args):
             print("invalid mode: use one of %s" % ", ".join(MODES))
             return 2
         try:
-            write_json(PREFS, {"mode": mode})
+            write_json_atomic(prefs_path(), {"mode": mode})
         except OSError as error:
             print("could not save the preference: %s" % error)
             return 1
@@ -123,37 +118,36 @@ def cli(args):
         return 0
     if args[0] == "--reset":
         try:
-            if os.path.exists(PREFS):
-                os.remove(PREFS)
+            if os.path.exists(prefs_path()):
+                os.remove(prefs_path())
         except OSError as error:
             print("could not remove the override: %s" % error)
             return 1
         print("override removed; the plugin option (or the default, %s) applies again" % DEFAULT)
         return 0
-    print("usage: maestro-ai-mode.py --show | --set <mode> | --reset")
+    print(USAGE)
     return 2
 
 
-def hook():
-    try:
-        data = json.load(sys.stdin)
-    except Exception:
-        data = {}
-    if not isinstance(data, dict):
-        data = {}
+def hook() -> int:
+    data = read_input()
     event = str(data.get("source") or "startup")
     mode, source = effective()
     try:
-        write_json(LAST, {"mode": mode, "source": source, "at": int(time.time())})
+        write_json_atomic(last_path(), {"mode": mode, "source": source, "at": int(time.time())})
     except OSError:
         pass
     text = notice(mode, event)
     if text:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
+        write_output(context_output("SessionStart", text))
     return 0
 
 
+def main(argv: List[str]) -> int:
+    if len(argv) > 1 and argv[1].startswith("--"):
+        return cli(argv[1:])
+    return hook()
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1].startswith("--"):
-        sys.exit(cli(sys.argv[1:]))
-    sys.exit(hook())
+    sys.exit(main(sys.argv))

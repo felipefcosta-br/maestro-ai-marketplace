@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.6] - 2026-12-18
+### Changed
+- **Refactoring of the Python hooks, with no change to what they decide or say.** The text each hook gives the model, and every allow, ask and deny, are the same as before; the existing subprocess tests pass unchanged (only the context-warning tests now give each test its own home, see below).
+- New `hooks/_common.py` with what the hooks repeated: `read_input()` (bad JSON or a non-object gives `{}`), `env_int()`, the output builders, `read_small_json()` and `write_json_atomic()`.
+- Every hook now has its logic in small functions and a `main()` under `if __name__ == "__main__"`, so the tests can import them. Time, home and working folder are passed in (`Env` in `session-start.py`, `Limits` and `State` in `context-warning.py`) instead of being module globals.
+- `protection.py`: each destructive-command rule is a named `Rule` with a comment that says what it catches, and the checks return the reason instead of exiting from the middle of the script.
+- `confirm-fable.py` no longer crashes when `tool_input` is not an object.
+- Type hints on the hook functions; the hooks keep running on Python 3.9.
+### Security
+- **The long-conversation counter moved out of the shared temporary folder.** It was `/tmp/maestro-ai-state-<id>`, with a predictable name and a plain write, so on a shared machine another user could plant a symlink there. It is now `~/.maestro-ai/state/warning-<id>.json`, in a 0700 folder, written through a temporary file and `os.replace` (a symlink at that path is replaced, not followed). Counters already in `/tmp` are not carried over: a session that was close to the limit warns a little later, once.
+### Tests and CI
+- New `tests/test_units.py` (28 tests) calls the hook functions directly: one example per protection rule, the warning steps, the session-start offer with a fixed clock, the shared helpers.
+- CI runs the tests on Python 3.9 and 3.13 (was `3.x`) and a new `ruff check .` job; `ruff.toml` holds the lint settings.
+
 ## [0.6.4] - 2026-11-27
 ### Changed
 - **The previous chat is kept under the name of the saved context.** After "Save context and clear", the clear now runs as `/clear <name>`, so the old conversation is labeled in the `/resume` picker, and a message shows how to reopen it (`/resume <name>`). The context file records the same hint in a `Previous chat:` line, and when the user clears by hand, `save-context` suggests `/clear <name>`.
