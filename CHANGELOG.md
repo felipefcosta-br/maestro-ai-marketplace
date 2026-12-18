@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.5] - 2026-12-18
+### Changed
+- **Saving a context now continues the conversation by itself.** `/maestro-ai:save-context <name>` typed by the user used to stop the work and end with "paste `/maestro-ai:resume <name>`". Now, in Claude Code, it saves, calls `clear_conversation` as its last step, and the conversation is cleared with `/clear <name>` and resumed with `/maestro-ai:resume <name>` without the user typing anything. The closing is two lines (path and the resume command as a fallback), so the focus stays on the work. Add `--keep` (or say "only save") to save a checkpoint without clearing; `/maestro-ai:resume` now suggests `--keep` for its mid-work checkpoints.
+- **A `/clear` typed by the user after a save also resumes by itself.** The mod reads the fresh marker `~/.maestro-ai/pending-resume.json` (only the file name, under 15 minutes, regular file) before the clear runs and then runs `/maestro-ai:resume <name>`. Before, the user had to send a first message.
+- Without the mod (chat, Cowork, `saveAndClear` off) nothing changes: the command closes with the resume command to paste.
+
 ## [0.6.4] - 2026-11-27
 ### Changed
 - **The previous chat is kept under the name of the saved context.** After "Save context and clear", the clear now runs as `/clear <name>`, so the old conversation is labeled in the `/resume` picker, and a message shows how to reopen it (`/resume <name>`). The context file records the same hint in a `Previous chat:` line, and when the user clears by hand, `save-context` suggests `/clear <name>`.
