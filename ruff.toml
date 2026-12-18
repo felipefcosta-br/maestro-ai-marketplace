@@ -1,0 +1,10 @@
+# Lint for the hooks and tests (run in CI). Python 3.9 is the oldest version the hooks support.
+target-version = "py39"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "B", "I"]
+
+[lint.per-file-ignores]
+# Test data (command lists, long assertions) reads better on one line.
+"tests/*" = ["E501"]
