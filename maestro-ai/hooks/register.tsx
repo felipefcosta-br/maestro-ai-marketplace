@@ -27,6 +27,30 @@ const resumeSaved = async ($: any) => {
   }
 }
 
+// `context-<name>.md`, as session-start.py accepts it.
+const CONTEXT_FILE = /(?:^|[\\/])context-([A-Za-z0-9._-]{1,80})\.md$/
+const FRESH_MS = 15 * 60 * 1000
+
+// Name of the context that /maestro-ai:save-context just marked for resume, read from
+// ~/.maestro-ai/pending-resume.json while it is fresh ('' when there is none). Only the
+// name of the file is used, never other text of the marker; session-start.py still
+// validates the file itself.
+const pendingName = async ($: any): Promise<string> => {
+  try {
+    const home = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
+    if (!home) return ''
+    const marker = `${home}/.maestro-ai/pending-resume.json`
+    const info = await $.fs.stat(marker)
+    if (info.kind !== 'file' || info.isLink || info.size > 4096) return ''
+    if ((await $.clock.now()) - info.mtimeMs > FRESH_MS) return ''
+    const data = JSON.parse(await $.fs.read(marker))
+    const match = typeof data?.path === 'string' ? data.path.match(CONTEXT_FILE) : null
+    return match ? match[1] : ''
+  } catch {
+    return ''
+  }
+}
+
 export const register: Register = (on, options) => {
   // Option "saveAndClear" (maestro-ai config): false turns the whole feature off, and
   // the hooks of the plugin keep working without it.
@@ -39,7 +63,7 @@ export const register: Register = (on, options) => {
     await $.tool.register({
       name: 'clear_conversation',
       description:
-        'Clears this conversation (runs /clear) once the current reply ends. Call it only after /maestro-ai:save-context has saved the context and the user chose to save and clear.',
+        'Clears this conversation (runs /clear <name>) once the current reply ends, then resumes the saved context by itself. Call it only as the last step of /maestro-ai:save-context, after the context file and its /maestro-ai:resume <name> line are written, unless the user asked to keep the chat (--keep).',
     })
 
     const result = await next(e)
@@ -53,6 +77,21 @@ export const register: Register = (on, options) => {
     await update($, isSaving, () => true)
 
     return { result: 'The conversation will be cleared when this reply ends. Do not call other tools.' }
+  })
+
+  // The person typed /clear after a save (for example after /maestro-ai:save-context --keep,
+  // or where the model could not call clear_conversation): continue from the saved context
+  // too, instead of waiting for them to type /maestro-ai:resume. The marker is read before
+  // the clear runs, because the start-of-session hook consumes it.
+  on('command.run', { command: 'clear' }, async ($, e, next) => {
+    if (e.origin?.kind === 'plugin') return next(e)
+    const name = await pendingName($)
+    const result = await next(e)
+    if (name) {
+      await update($, resumeName, () => name)
+      $.clock.after(1200, () => resumeSaved($))
+    }
+    return result
   })
 
   on('turn.complete', async ($, e, next) => {

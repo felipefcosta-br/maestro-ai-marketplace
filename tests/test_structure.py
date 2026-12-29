@@ -334,5 +334,23 @@ class TestSecurityRelease(unittest.TestCase):
         self.assertEqual(top, manifest["version"])
 
 
+    def test_save_context_clears_and_continues_by_default(self):
+        save = read(os.path.join(PLUGIN, "commands", "save-context.md"))
+        self.assertIn("5. **Clear and continue.**", save)
+        self.assertIn("clear_conversation", save)
+        self.assertIn("--keep", save)
+        resume = read(os.path.join(PLUGIN, "commands", "resume.md"))
+        self.assertIn("<same name> --keep", resume)
+
+    def test_mod_resumes_after_a_clear_typed_by_the_user(self):
+        code = read(os.path.join(PLUGIN, "hooks", "register.tsx"))
+        self.assertIn("on('command.run', { command: 'clear' }", code)
+        self.assertIn("pending-resume.json", code)
+        self.assertIn("e.origin?.kind === 'plugin'", code)
+        # the marker is read before the clear runs (session-start.py consumes it)
+        hook = code[code.index("on('command.run'"):]
+        self.assertLess(hook.index("pendingName($)"), hook.index("const result = await next(e)"))
+
+
 if __name__ == "__main__":
     unittest.main()
