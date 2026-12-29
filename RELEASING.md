@@ -4,7 +4,7 @@ The GitHub repository is the only source of truth. Nothing is edited in an insta
 
 ## Each release
 
-1. Change the code and the tests. Run `python3 -m unittest discover -s tests` (all OK).
+1. Change the code and the tests. Run `python3 -m unittest discover -s tests` (all OK) and `ruff check .` (no errors). CI runs both, the tests on Python 3.9 and 3.13.
 2. Set the same version in `maestro-ai/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and the top entry of `CHANGELOG.md`.
 3. `claude plugin validate .` and `claude plugin validate maestro-ai`.
 4. Commit (signed), tag `vX.Y.Z`, push the branch and the tag.

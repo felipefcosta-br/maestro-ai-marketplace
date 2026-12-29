@@ -1,27 +1,38 @@
 #!/usr/bin/env python3
 """PreToolUse: asks the user to confirm whenever a subagent is called with the Fable model."""
-import json
+from __future__ import annotations
+
+import os
 import sys
+from typing import Any, Dict, Optional
 
-try:
-    data = json.load(sys.stdin)
-except Exception:
-    sys.exit(0)
-if not isinstance(data, dict):
-    sys.exit(0)
+sys.dont_write_bytecode = True  # keep the installed plugin folder free of __pycache__
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _common import permission_output, read_input, write_output  # noqa: E402
 
-tool_input = data.get("tool_input") or {}
-model = str(tool_input.get("model") or "").lower()
+REASON = (
+    "This call uses the Fable model (more expensive). "
+    "Approve to continue; if you deny, the agent should run on Opus."
+)
 
-if "fable" in model:
-    print(json.dumps({
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "ask",
-            "permissionDecisionReason": (
-                "This call uses the Fable model (more expensive). "
-                "Approve to continue; if you deny, the agent should run on Opus."
-            ),
-        }
-    }))
-sys.exit(0)
+
+def uses_fable(data: Dict[str, Any]) -> bool:
+    """True when the subagent call asks for a Fable model."""
+    tool_input = data.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return False
+    return "fable" in str(tool_input.get("model") or "").lower()
+
+
+def decide(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The hook output for this payload, or None to let the call through."""
+    return permission_output("ask", REASON) if uses_fable(data) else None
+
+
+def main() -> int:
+    write_output(decide(read_input()))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

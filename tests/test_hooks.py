@@ -153,7 +153,8 @@ class TestConfirmFable(unittest.TestCase):
 class TestContextWarning(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
-        self.env = {"TMPDIR": self.tmp, "TEMP": self.tmp, "TMP": self.tmp}
+        # the counters live under ~/.maestro-ai/state/, so each test gets its own home
+        self.env = {"HOME": self.tmp, "USERPROFILE": self.tmp}
 
     def warned(self, out):
         if not out:
