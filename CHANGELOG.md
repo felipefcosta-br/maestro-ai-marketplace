@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.6.6] - 2026-12-18
+## [0.6.6] - 2026-12-29
 ### Changed
 - **Refactoring of the Python hooks, with no change to what they decide or say.** The text each hook gives the model, and every allow, ask and deny, are the same as before; the existing subprocess tests pass unchanged (only the context-warning tests now give each test its own home, see below).
 - New `hooks/_common.py` with what the hooks repeated: `read_input()` (bad JSON or a non-object gives `{}`), `env_int()`, the output builders, `read_small_json()` and `write_json_atomic()`.
@@ -13,6 +13,12 @@
 ### Tests and CI
 - New `tests/test_units.py` (28 tests) calls the hook functions directly: one example per protection rule, the warning steps, the session-start offer with a fixed clock, the shared helpers.
 - CI runs the tests on Python 3.9 and 3.13 (was `3.x`) and a new `ruff check .` job; `ruff.toml` holds the lint settings.
+
+## [0.6.5] - 2026-12-18
+### Changed
+- **Saving a context now continues the conversation by itself.** `/maestro-ai:save-context <name>` typed by the user used to stop the work and end with "paste `/maestro-ai:resume <name>`". Now, in Claude Code, it saves, calls `clear_conversation` as its last step, and the conversation is cleared with `/clear <name>` and resumed with `/maestro-ai:resume <name>` without the user typing anything. The closing is two lines (path and the resume command as a fallback), so the focus stays on the work. Add `--keep` (or say "only save") to save a checkpoint without clearing; `/maestro-ai:resume` now suggests `--keep` for its mid-work checkpoints.
+- **A `/clear` typed by the user after a save also resumes by itself.** The mod reads the fresh marker `~/.maestro-ai/pending-resume.json` (only the file name, under 15 minutes, regular file) before the clear runs and then runs `/maestro-ai:resume <name>`. Before, the user had to send a first message.
+- Without the mod (chat, Cowork, `saveAndClear` off) nothing changes: the command closes with the resume command to paste.
 
 ## [0.6.4] - 2026-11-27
 ### Changed

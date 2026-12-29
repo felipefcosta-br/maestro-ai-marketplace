@@ -21,6 +21,6 @@ Steps:
 4. **Test the assumptions that block the next step** (the `assumed` items under "Verified vs assumed") before building on them. If a result the user pastes contradicts the context, or looks incomplete (it says "it worked" without saying under what conditions), ask what is missing instead of recording it as confirmed.
 5. **Summarize in at most 5 lines**: the intent (quote the `Intent and success criteria` section in the user's own words, including `Done when`), state, next step and open questions, separating what you confirmed now from what you inherited from the context. If the file has no such section (an older version), say so and ask the user to confirm the goal in one line before continuing. If the next step would not lead to `Done when`, or contradicts a quote, say so now instead of continuing.
 6. **Continue** from the first item of "Next steps", following the `orchestration` skill (delegate only when worth it, complete briefings, escalation and review as usual). Respect the recorded decisions and pitfalls; if you need to contradict them, tell the user first.
-7. After each relevant step, suggest updating the context with `/maestro-ai:save-context <same name>`.
+7. After each relevant step, suggest updating the context with `/maestro-ai:save-context <same name> --keep` (saves without clearing this conversation; without `--keep` it saves, clears and continues by itself).
 
 If "Open questions" block the next step, ask the user those first.
